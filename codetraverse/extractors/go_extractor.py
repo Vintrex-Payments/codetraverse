@@ -583,6 +583,6 @@ class GoComponentExtractor(ComponentExtractor):
                             "file_path": os.path.relpath(self.current_file_path, start=self.repo_root),
 
                         }
-                    })
+                    )
         return consts_
 
