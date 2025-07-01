@@ -370,20 +370,26 @@ class GoComponentExtractor(ComponentExtractor):
                                 fields.append({"name": fname, "type": field_type, "tag": tag})
                                 if field_type:
                                     field_types.add(field_type)
-                types.append({
-                    "kind": "struct",
-                    "name": tname,
-                    "start_line": start_line,
-                    "end_line": end_line,
-                    "doc_comment": doc,
-                    "fields": fields,
-                    "field_types": list(field_types),
-                    "methods": [],
-                    "type_parameters": self._extract_type_params(type_params_node, src),
-                    "code": code,
-                    "import_map": self.import_map,
-                    "package": self.package_name,
-                })
+                types.append(
+                    {
+                        "kind": "struct",
+                        "name": tname,
+                        "start_line": start_line,
+                        "end_line": end_line,
+                        "doc_comment": doc,
+                        "fields": fields,
+                        "field_types": list(field_types),
+                        "methods": [],
+                        "type_parameters": self._extract_type_params(
+                            type_params_node, src
+                        ),
+                        "code": code,
+                        "import_map": self.import_map,
+                        "package": self.package_name,
+                        "file_path": os.path.relpath(self.current_file_path, start=self.repo_root),
+
+                    }
+                )
             elif type_kind == "interface_type":
                 methods = []
                 type_deps = set()
@@ -408,45 +414,59 @@ class GoComponentExtractor(ComponentExtractor):
                         elif elem.type == "type_elem":
                             type_str = get_node_text(elem, src)
                             type_deps.add(type_str)
-                types.append({
-                    "kind": "interface",
-                    "name": tname,
-                    "start_line": start_line,
-                    "end_line": end_line,
-                    "doc_comment": doc,
-                    "methods": methods,
-                    "type_dependencies": list(type_deps),
-                    "type_parameters": self._extract_type_params(type_params_node, src),
-                    "code": code,
-                    "import_map": self.import_map,
-                    "package": self.package_name,
-                })
+                types.append(
+                    {
+                        "kind": "interface",
+                        "name": tname,
+                        "start_line": start_line,
+                        "end_line": end_line,
+                        "doc_comment": doc,
+                        "methods": methods,
+                        "type_dependencies": list(type_deps),
+                        "type_parameters": self._extract_type_params(
+                            type_params_node, src
+                        ),
+                        "code": code,
+                        "import_map": self.import_map,
+                        "package": self.package_name,
+                        "file_path": os.path.relpath(self.current_file_path, start=self.repo_root),
+
+                    }
+                )
             elif type_kind == "qualified_type":
                 aliased_type = get_node_text(type_node, src)
-                types.append({
-                    "kind": "type_alias",
-                    "name": tname,
-                    "aliased_type": aliased_type,
-                    "start_line": start_line,
-                    "end_line": end_line,
-                    "doc_comment": doc,
-                    "code": code,
-                    "import_map": self.import_map,
-                    "package": self.package_name,
-                })
+                types.append(
+                    {
+                        "kind": "type_alias",
+                        "name": tname,
+                        "aliased_type": aliased_type,
+                        "start_line": start_line,
+                        "end_line": end_line,
+                        "doc_comment": doc,
+                        "code": code,
+                        "import_map": self.import_map,
+                        "package": self.package_name,
+                        "file_path": os.path.relpath(self.current_file_path, start=self.repo_root),
+
+                    }
+                )
             else:
                 aliased_type = get_node_text(type_node, src)
-                types.append({
-                    "kind": "type_alias",
-                    "name": tname,
-                    "aliased_type": aliased_type,
-                    "start_line": start_line,
-                    "end_line": end_line,
-                    "doc_comment": doc,
-                    "code": code,
-                    "import_map": self.import_map,
-                    "package": self.package_name,
-                })
+                types.append(
+                    {
+                        "kind": "type_alias",
+                        "name": tname,
+                        "aliased_type": aliased_type,
+                        "start_line": start_line,
+                        "end_line": end_line,
+                        "doc_comment": doc,
+                        "code": code,
+                        "import_map": self.import_map,
+                        "package": self.package_name,
+                        "file_path": os.path.relpath(self.current_file_path, start=self.repo_root),
+
+                    }
+                )
         return types
 
     def _extract_type_params(self, node, src):
@@ -505,18 +525,22 @@ class GoComponentExtractor(ComponentExtractor):
                         type_str = guess_literal_type(literal_node, src)
                     else:
                         type_str = None
-                    vars_.append({
-                        "kind": "variable",
-                        "name": name,
-                        "type": type_str,
-                        "value": value,
-                        "doc_comment": doc,
-                        "location": {
-                            "start": node.start_point[0] + 1,
-                            "end": node.end_point[0] + 1,
-                        },
-                        "scope": "global" if global_scope else "local"
-                    })
+                    vars_.append(
+                        {
+                            "kind": "variable",
+                            "name": name,
+                            "type": type_str,
+                            "value": value,
+                            "doc_comment": doc,
+                            "location": {
+                                "start": node.start_point[0] + 1,
+                                "end": node.end_point[0] + 1,
+                            },
+                            "scope": "global" if global_scope else "local",
+                            "file_path": os.path.relpath(self.current_file_path, start=self.repo_root),
+
+                        }
+                    )
         return vars_
 
     def _process_const_decl(self, node: Node, src: bytes):
@@ -545,15 +569,19 @@ class GoComponentExtractor(ComponentExtractor):
                         type_str = guess_literal_type(literal_node, src)
                     else:
                         type_str = None
-                    consts_.append({
-                        "kind": "constant",
-                        "name": name,
-                        "type": type_str,
-                        "value": value,
-                        "doc_comment": doc,
-                        "location": {
-                            "start": node.start_point[0] + 1,
-                            "end": node.end_point[0] + 1,
+                    consts_.append(
+                        {
+                            "kind": "constant",
+                            "name": name,
+                            "type": type_str,
+                            "value": value,
+                            "doc_comment": doc,
+                            "location": {
+                                "start": node.start_point[0] + 1,
+                                "end": node.end_point[0] + 1,
+                            },
+                            "file_path": os.path.relpath(self.current_file_path, start=self.repo_root),
+
                         }
                     })
         return consts_
